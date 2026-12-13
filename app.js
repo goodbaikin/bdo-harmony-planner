@@ -70,7 +70,14 @@ let groups = {};
 function render() {
   const { steps, mats } = compute(false);
   groups = { mat: Object.keys(mats).sort((a, b) => NAME(a).localeCompare(NAME(b), 'ja')) };
-  for (const [cat] of TIERS) groups[cat] = Object.keys(steps).filter((id) => DATA.cat[id] === cat);
+  // レシピをたどった順に並べ、同じ下位霊薬に使うエリクサーを隣り合わせにする
+  const order = [];
+  (function walk(id) {
+    if (!steps[id] || order.includes(id)) return;
+    order.push(id);
+    for (const [it] of R[id].ing) walk(String(it));
+  })(String(TOP));
+  for (const [cat] of TIERS) groups[cat] = order.filter((id) => DATA.cat[id] === cat);
 
   const head = (g) => `<th class="c"><input type="checkbox" data-group="${g}" title="この表をまとめて切り替え"></th>`;
   const box = (id) => `<input type="checkbox" data-id="${id}">`;
