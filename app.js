@@ -76,7 +76,7 @@ function render() {
   const box = (id) => `<input type="checkbox" data-id="${id}">`;
   let n = 1;
   let html = `<section><h2><span class="step">${n++}.</span>素材を集める<span class="sub" id="sum-mat"></span></h2>
-    <div class="scroll"><table><thead><tr>${head('mat')}<th>素材</th><th class="n">必要数</th></tr></thead><tbody>`;
+    <div class="scroll"><table class="mat"><thead><tr>${head('mat')}<th>素材</th><th class="n">必要数</th></tr></thead><tbody>`;
   for (const id of groups.mat) {
     html += `<tr id="row-${id}"><td class="c">${box(id)}</td><td>${NAME(id)}</td><td class="n" id="need-${id}"></td></tr>`;
   }

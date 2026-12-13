@@ -27,6 +27,7 @@ button:hover { background: #343a45; }
 
 .scroll { overflow-x: auto; }
 table { border-collapse: collapse; width: 100%; }
+table.mat { max-width: 560px; }
 th, td { border-bottom: 1px solid var(--line); padding: 6px 8px; text-align: left; vertical-align: top; }
 th { color: var(--muted); font-weight: normal; font-size: .85rem; white-space: nowrap; }
 th.n, td.n { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
