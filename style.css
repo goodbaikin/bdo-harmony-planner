@@ -19,9 +19,11 @@ table { border-collapse: collapse; width: 100%; }
 th, td { border-bottom: 1px solid var(--line); padding: 6px 8px; text-align: left; vertical-align: top; }
 th { color: var(--muted); font-weight: normal; font-size: .85rem; white-space: nowrap; }
 td.n { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
-td input[type=number] { width: 6.5em; }
+td.c { text-align: center; width: 4em; }
+td.c input { width: 20px; height: 20px; cursor: pointer; accent-color: #4caf6a; }
 td.ing { font-size: .85rem; color: var(--muted); min-width: 16em; }
 .uses { font-size: .8rem; color: var(--muted); }
-.rare { display: block; font-size: .8rem; color: var(--muted); margin-top: 4px; }
+.ready { font-size: .75rem; color: #16181d; background: var(--accent); border-radius: 3px; padding: 0 5px; margin-left: 6px; }
+.time { font-size: 1.15rem; color: var(--accent); margin: 12px 0 0; }
 tr.done { background: var(--done); }
 tr.done td.n { color: #8fd19e; }

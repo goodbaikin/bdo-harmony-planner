@@ -1,20 +1,28 @@
-'use strict';
-const KEY = 'bdo-harmony-planner-v1';
+﻿'use strict';
+const KEY = 'bdo-harmony-planner-v2';
 const TOP = 1399;
 const R = DATA.recipes;
 const NAME = (id) => DATA.items[id] ?? String(id);
 const TIERS = [
   [1, '試薬'], [2, '血'], [3, '油'], [4, 'エリクサー'], [5, '下位霊薬'], [6, '調和の霊薬'],
 ];
+// 製作時間：錬金は1回1秒、霊薬の簡易錬金は1回6秒
+const ALCHEMY_SEC = 1;
+const SIMPLE_SEC = 6;
 const fmt = (x) => Math.ceil(x - 1e-9).toLocaleString('ja-JP');
 const fmt2 = (x) => x.toFixed(2);
+const fmtTime = (sec) => {
+  const m = Math.ceil(sec / 60);
+  return m >= 60 ? `${Math.floor(m / 60)}時間${m % 60}分` : `${m}分`;
+};
 
 const state = Object.assign(
-  { mastery: 2000, count: 100, selfReagent: true, hideDone: false, have: {}, haveRare: {} },
+  { mastery: 2000, count: 100, selfReagent: true, hideDone: false, done: {} },
   JSON.parse(localStorage.getItem(KEY) || '{}'),
 );
 const save = () => localStorage.setItem(KEY, JSON.stringify(state));
 const $ = (id) => document.getElementById(id);
+const num = (v) => Math.max(0, Number(v) || 0);
 
 function maxProcChance(m) {
   let p = 0;
@@ -33,47 +41,38 @@ function yieldOf(id) {
 }
 
 const crafted = (id) => R[id] && (DATA.cat[id] !== 1 || state.selfReagent);
-const num = (v) => Math.max(0, Number(v) || 0);
-const haveUnits = (id) => num(state.have[id]) + (R[id]?.rare ? num(state.haveRare[id]) * R[id].rare[3] : 0);
 
-// 上の工程から順に、手持ちを差し引いた残りを下の工程へ流す
-function compute() {
+// 上の工程から順に必要数を流す。作成済みの工程から下へは流さない
+function compute(skipDone) {
   const demand = { [TOP]: Math.ceil(num(state.count) / 10) * 10 };
   const steps = {};
   const ids = Object.keys(R).map(Number).filter(crafted).sort((a, b) => DATA.cat[b] - DATA.cat[a]);
   for (const id of ids) {
-    const gross = demand[id] || 0;
-    const remain = Math.max(0, gross - haveUnits(id));
+    const need = demand[id] || 0;
     const y = yieldOf(id);
-    const crafts = remain / y.units;
+    const crafts = skipDone && state.done[id] ? 0 : need / y.units;
     for (const [it, q] of R[id].ing) demand[it] = (demand[it] || 0) + crafts * q;
-    steps[id] = { gross, remain, crafts, y };
+    const sec = crafts * (R[id].t === 'a' ? ALCHEMY_SEC : SIMPLE_SEC);
+    steps[id] = { need, crafts, sec };
   }
   const mats = {};
-  for (const [id, d] of Object.entries(demand)) {
-    if (!steps[id]) mats[id] = { need: d, short: Math.max(0, d - num(state.have[id])) };
-  }
+  for (const [id, d] of Object.entries(demand)) if (!steps[id]) mats[id] = { need: d };
   return { steps, mats };
 }
 
-// 使い道（どの工程で使うか）
 function usedIn(id) {
   return Object.keys(R).filter((p) => crafted(p) && R[p].ing.some(([it]) => it == id)).map(NAME);
 }
 
-function haveInput(id, rare) {
-  const v = (rare ? state.haveRare : state.have)[id] ?? '';
-  return `<input type="number" min="0" inputmode="numeric" data-id="${id}" data-rare="${rare ? 1 : ''}" value="${v}">`;
-}
+const check = (id) => `<input type="checkbox" data-id="${id}"${state.done[id] ? ' checked' : ''}>`;
 
 function render() {
-  const { steps, mats } = compute();
+  const { steps, mats } = compute(false);
   const matIds = Object.keys(mats).sort((a, b) => NAME(a).localeCompare(NAME(b), 'ja'));
   let html = `<section><h2>集める素材 <span class="sub" id="mat-sum"></span></h2>
-    <div class="scroll"><table><thead><tr><th>素材</th><th>必要</th><th>所持</th><th>不足</th></tr></thead><tbody>`;
+    <div class="scroll"><table><thead><tr><th>そろった</th><th>素材</th><th>必要</th></tr></thead><tbody>`;
   for (const id of matIds) {
-    html += `<tr id="row-${id}"><td>${NAME(id)}</td><td class="n" id="need-${id}"></td>
-      <td>${haveInput(id)}</td><td class="n" id="short-${id}"></td></tr>`;
+    html += `<tr id="row-${id}"><td class="c">${check(id)}</td><td>${NAME(id)}</td><td class="n" id="need-${id}"></td></tr>`;
   }
   html += '</tbody></table></div></section>';
 
@@ -81,15 +80,12 @@ function render() {
     const ids = Object.keys(steps).filter((id) => DATA.cat[id] === cat);
     if (!ids.length) continue;
     html += `<section><h2>${label} <span class="sub" id="tier-${cat}"></span></h2>
-      <div class="scroll"><table><thead><tr><th>工程</th><th>残り</th><th>所持</th><th>作成回数の目安</th><th>今作れる回数</th><th>1回の材料</th></tr></thead><tbody>`;
+      <div class="scroll"><table><thead><tr><th>作った</th><th>工程</th><th>作る数</th><th>作成回数の目安</th><th>時間</th><th>1回の材料</th></tr></thead><tbody>`;
     for (const id of ids) {
-      const r = R[id];
-      const rareIn = r.rare
-        ? `<label class="rare">上位品（${NAME(r.rare[0])}・${r.rare[3]}個分） ${haveInput(id, true)}</label>` : '';
       const uses = cat < 6 ? `<div class="uses">使い道：${usedIn(id).join('、')}</div>` : '';
-      html += `<tr id="row-${id}"><td><b>${NAME(id)}</b>${uses}</td><td class="n" id="remain-${id}"></td>
-        <td>${haveInput(id)}${rareIn}</td><td class="n" id="crafts-${id}"></td><td class="n" id="can-${id}"></td>
-        <td class="ing">${r.ing.map(([it, q]) => `${NAME(it)}×${q}`).join('、')}</td></tr>`;
+      html += `<tr id="row-${id}"><td class="c">${check(id)}</td><td><b>${NAME(id)}</b> <span class="ready" id="ready-${id}">材料そろい</span>${uses}</td>
+        <td class="n" id="need-${id}"></td><td class="n" id="crafts-${id}"></td><td class="n" id="time-${id}"></td>
+        <td class="ing">${R[id].ing.map(([it, q]) => `${NAME(it)}×${q}`).join('、')}</td></tr>`;
     }
     html += '</tbody></table></div></section>';
   }
@@ -98,25 +94,29 @@ function render() {
 }
 
 function update() {
-  const { steps, mats } = compute();
-  const draught = steps[TOP];
+  const { steps, mats } = compute(false);
+  const left = compute(true);
   const y = yieldOf(1180);
   $('summary').textContent =
-    `調和の霊薬 ${fmt(draught.gross / 10)}回（${fmt(draught.gross)}個）。` +
+    `調和の霊薬 ${fmt(steps[TOP].need / 10)}回（${fmt(steps[TOP].need)}個）。` +
     `エリクサー・血・油・試薬は1回あたり平均 ${fmt2(y.normal)}個、エリクサーの上位品は平均 ${fmt2(y.rare)}個（下位霊薬の材料として3個分）。`;
+  const sum = (s) => Object.values(s).reduce((a, x) => a + x.sec, 0);
+  $('time').textContent = `製作時間の目安：合計 ${fmtTime(sum(steps))}（残り ${fmtTime(sum(left.steps))}）`;
 
+  // 作成済みの工程より下で使わなくなった素材・工程は完了扱い
+  const isDone = (id) => !!state.done[id] || (left.steps[id] ?? left.mats[id]).need <= 1e-9;
   let done = 0, total = 0;
   const tierDone = {};
   for (const [id, s] of Object.entries(steps)) {
     const cat = DATA.cat[id];
-    const ok = s.remain <= 1e-9;
+    const ok = isDone(id);
     total++; if (ok) done++;
     tierDone[cat] = tierDone[cat] || [0, 0];
     tierDone[cat][1]++; if (ok) tierDone[cat][0]++;
-    $(`remain-${id}`).textContent = ok ? '完了' : fmt(s.remain);
-    $(`crafts-${id}`).textContent = ok ? '—' : `${fmt(s.crafts)}回`;
-    const can = Math.min(...R[id].ing.map(([it, q]) => Math.floor(haveUnits(it) / q)));
-    $(`can-${id}`).textContent = ok ? '—' : `${can.toLocaleString('ja-JP')}回`;
+    $(`need-${id}`).textContent = fmt(s.need);
+    $(`crafts-${id}`).textContent = `${fmt(s.crafts)}回`;
+    $(`time-${id}`).textContent = fmtTime(s.sec);
+    $(`ready-${id}`).hidden = ok || !R[id].ing.every(([it]) => isDone(it));
     const row = $(`row-${id}`);
     row.classList.toggle('done', ok);
     row.hidden = ok && state.hideDone;
@@ -126,11 +126,9 @@ function update() {
   let matDone = 0;
   const matIds = Object.keys(mats);
   for (const id of matIds) {
-    const m = mats[id];
-    const ok = m.short <= 1e-9;
+    const ok = isDone(id);
     if (ok) matDone++;
-    $(`need-${id}`).textContent = fmt(m.need);
-    $(`short-${id}`).textContent = ok ? 'そろった' : fmt(m.short);
+    $(`need-${id}`).textContent = fmt(mats[id].need);
     $(`row-${id}`).classList.toggle('done', ok);
     $(`row-${id}`).hidden = ok && state.hideDone;
   }
@@ -149,16 +147,15 @@ function init() {
   $('count').addEventListener('input', (e) => { state.count = num(e.target.value); save(); update(); });
   $('selfReagent').addEventListener('change', (e) => { state.selfReagent = e.target.checked; save(); render(); });
   $('hideDone').addEventListener('change', (e) => { state.hideDone = e.target.checked; save(); update(); });
-  $('plan').addEventListener('input', (e) => {
-    const { id, rare } = e.target.dataset;
+  $('plan').addEventListener('change', (e) => {
+    const { id } = e.target.dataset;
     if (!id) return;
-    const map = rare ? state.haveRare : state.have;
-    if (e.target.value === '') delete map[id]; else map[id] = num(e.target.value);
+    if (e.target.checked) state.done[id] = true; else delete state.done[id];
     save(); update();
   });
   $('reset').addEventListener('click', () => {
-    if (!confirm('所持数をすべて消します。よろしいですか？')) return;
-    state.have = {}; state.haveRare = {}; save(); render();
+    if (!confirm('チェックをすべて外します。よろしいですか？')) return;
+    state.done = {}; save(); render();
   });
   render();
 }

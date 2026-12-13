@@ -1,4 +1,4 @@
-<!doctype html>
+﻿<!doctype html>
 <html lang="ja">
 <head>
 <meta charset="utf-8">
@@ -14,11 +14,12 @@
     <label>作成個数 <input id="count" type="number" min="0" step="10" inputmode="numeric"></label>
     <label class="check"><input id="selfReagent" type="checkbox"> 試薬も自分で作る</label>
     <label class="check"><input id="hideDone" type="checkbox"> 完了した行を隠す</label>
-    <button id="reset" type="button">所持数をリセット</button>
+    <button id="reset" type="button">チェックをリセット</button>
   </div>
+  <p id="time" class="time"></p>
   <p id="summary"></p>
   <div class="progress"><progress id="progress"></progress> <span id="progress-text"></span></div>
-  <p class="note">各工程の「所持」に今持っている数を入れると、上の工程から順に残りの数を計算し直します。共通の血・油・試薬は1行にまとめています。入力内容はこのブラウザに保存されます。</p>
+  <p class="note">素材がそろったら「そろった」、工程を作り終えたら「作った」にチェックを入れてください。作った工程の材料は不要になり、完了扱いになります。共通の血・油・試薬は1行にまとめています。チェックはこのブラウザに保存されます。製作時間は錬金1回1秒、霊薬の簡易錬金1回6秒で計算しています。</p>
 </header>
 <main id="plan"></main>
 <footer>
