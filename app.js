@@ -4,7 +4,7 @@ const TOP = 1399;
 const R = DATA.recipes;
 const NAME = (id) => DATA.items[id] ?? String(id);
 const TIERS = [
-  [1, '試薬'], [2, '血'], [3, '油'], [4, 'エリクサー'], [5, '下位霊薬'], [6, '調和の霊薬'],
+  [1, '試薬を作る'], [2, '血を作る'], [3, '油を作る'], [4, 'エリクサーを作る'], [5, '下位霊薬を作る'], [6, '調和の霊薬を作る'],
 ];
 // 製作時間：錬金は1回1秒、霊薬の簡易錬金は1回6秒
 const ALCHEMY_SEC = 1;
@@ -64,26 +64,31 @@ function usedIn(id) {
   return Object.keys(R).filter((p) => crafted(p) && R[p].ing.some(([it]) => it == id)).map(NAME);
 }
 
-const check = (id) => `<input type="checkbox" data-id="${id}"${state.done[id] ? ' checked' : ''}>`;
+// 表ごとの行（見出しのチェックでまとめて切り替える単位）
+let groups = {};
 
 function render() {
   const { steps, mats } = compute(false);
-  const matIds = Object.keys(mats).sort((a, b) => NAME(a).localeCompare(NAME(b), 'ja'));
-  let html = `<section><h2>集める素材 <span class="sub" id="mat-sum"></span></h2>
-    <div class="scroll"><table><thead><tr><th>そろった</th><th>素材</th><th>必要</th></tr></thead><tbody>`;
-  for (const id of matIds) {
-    html += `<tr id="row-${id}"><td class="c">${check(id)}</td><td>${NAME(id)}</td><td class="n" id="need-${id}"></td></tr>`;
+  groups = { mat: Object.keys(mats).sort((a, b) => NAME(a).localeCompare(NAME(b), 'ja')) };
+  for (const [cat] of TIERS) groups[cat] = Object.keys(steps).filter((id) => DATA.cat[id] === cat);
+
+  const head = (g) => `<th class="c"><input type="checkbox" data-group="${g}" title="この表をまとめて切り替え"></th>`;
+  const box = (id) => `<input type="checkbox" data-id="${id}">`;
+  let n = 1;
+  let html = `<section><h2><span class="step">${n++}.</span>素材を集める<span class="sub" id="sum-mat"></span></h2>
+    <div class="scroll"><table><thead><tr>${head('mat')}<th>素材</th><th class="n">必要数</th></tr></thead><tbody>`;
+  for (const id of groups.mat) {
+    html += `<tr id="row-${id}"><td class="c">${box(id)}</td><td>${NAME(id)}</td><td class="n" id="need-${id}"></td></tr>`;
   }
   html += '</tbody></table></div></section>';
 
   for (const [cat, label] of TIERS) {
-    const ids = Object.keys(steps).filter((id) => DATA.cat[id] === cat);
-    if (!ids.length) continue;
-    html += `<section><h2>${label} <span class="sub" id="tier-${cat}"></span></h2>
-      <div class="scroll"><table><thead><tr><th>作った</th><th>工程</th><th>作る数</th><th>作成回数の目安</th><th>時間</th><th>1回の材料</th></tr></thead><tbody>`;
-    for (const id of ids) {
-      const uses = cat < 6 ? `<div class="uses">使い道：${usedIn(id).join('、')}</div>` : '';
-      html += `<tr id="row-${id}"><td class="c">${check(id)}</td><td><b>${NAME(id)}</b> <span class="ready" id="ready-${id}">材料そろい</span>${uses}</td>
+    if (!groups[cat].length) continue;
+    html += `<section><h2><span class="step">${n++}.</span>${label}<span class="sub" id="sum-${cat}"></span></h2>
+      <div class="scroll"><table><thead><tr>${head(cat)}<th>名前</th><th class="n">必要数</th><th class="n">作成回数</th><th class="n">時間</th><th>1回の材料</th></tr></thead><tbody>`;
+    for (const id of groups[cat]) {
+      const uses = cat < 6 ? `<div class="uses">使う工程：${usedIn(id).join('、')}</div>` : '';
+      html += `<tr id="row-${id}"><td class="c">${box(id)}</td><td><b>${NAME(id)}</b><span class="ready" id="ready-${id}">材料がそろいました</span>${uses}</td>
         <td class="n" id="need-${id}"></td><td class="n" id="crafts-${id}"></td><td class="n" id="time-${id}"></td>
         <td class="ing">${R[id].ing.map(([it, q]) => `${NAME(it)}×${q}`).join('、')}</td></tr>`;
     }
@@ -97,46 +102,46 @@ function update() {
   const { steps, mats } = compute(false);
   const left = compute(true);
   const y = yieldOf(1180);
-  $('summary').textContent =
-    `調和の霊薬 ${fmt(steps[TOP].need / 10)}回（${fmt(steps[TOP].need)}個）。` +
-    `エリクサー・血・油・試薬は1回あたり平均 ${fmt2(y.normal)}個、エリクサーの上位品は平均 ${fmt2(y.rare)}個（下位霊薬の材料として3個分）。`;
+  $('yield').innerHTML =
+    `<div class="big">${fmt2(y.normal)}個</div>` +
+    `<div class="sub">エリクサーの上位品は平均 ${fmt2(y.rare)}個（下位霊薬の材料としては3個分）</div>`;
   const sum = (s, t) => Object.entries(s).reduce((a, [id, x]) => a + (R[id].t === t ? x.sec : 0), 0);
-  const line = (label, t) => `${label} ${fmtTime(sum(steps, t))}（残り ${fmtTime(sum(left.steps, t))}）`;
-  $('time').textContent = `製作時間の目安：${line('錬金', 'a')}／${line('簡易錬金', 'f')}`;
+  for (const t of ['a', 'f']) $(`time-${t}`).textContent = `${fmtTime(sum(left.steps, t))} / ${fmtTime(sum(steps, t))}`;
 
-  // 作成済みの工程より下で使わなくなった素材・工程は完了扱い
-  const isDone = (id) => !!state.done[id] || (left.steps[id] ?? left.mats[id]).need <= 1e-9;
-  let done = 0, total = 0;
-  const tierDone = {};
+  // 作り終えた工程の材料は不要になるので、自動で済みにする
+  const auto = (id) => !state.done[id] && (left.steps[id] ?? left.mats[id]).need <= 1e-9;
+  const isDone = (id) => !!state.done[id] || auto(id);
   for (const [id, s] of Object.entries(steps)) {
-    const cat = DATA.cat[id];
-    const ok = isDone(id);
-    total++; if (ok) done++;
-    tierDone[cat] = tierDone[cat] || [0, 0];
-    tierDone[cat][1]++; if (ok) tierDone[cat][0]++;
     $(`need-${id}`).textContent = fmt(s.need);
     $(`crafts-${id}`).textContent = `${fmt(s.crafts)}回`;
     $(`time-${id}`).textContent = fmtTime(s.sec);
-    $(`ready-${id}`).hidden = ok || !R[id].ing.every(([it]) => isDone(it));
-    const row = $(`row-${id}`);
-    row.classList.toggle('done', ok);
-    row.hidden = ok && state.hideDone;
+    $(`ready-${id}`).hidden = isDone(id) || !R[id].ing.every(([it]) => isDone(it));
   }
-  for (const [cat, [d, t]] of Object.entries(tierDone)) $(`tier-${cat}`).textContent = `${d} / ${t} 完了`;
+  for (const [id, m] of Object.entries(mats)) $(`need-${id}`).textContent = fmt(m.need);
 
-  let matDone = 0;
-  const matIds = Object.keys(mats);
-  for (const id of matIds) {
-    const ok = isDone(id);
-    if (ok) matDone++;
-    $(`need-${id}`).textContent = fmt(mats[id].need);
-    $(`row-${id}`).classList.toggle('done', ok);
-    $(`row-${id}`).hidden = ok && state.hideDone;
+  let done = 0, total = 0;
+  for (const [g, ids] of Object.entries(groups)) {
+    if (!ids.length) continue;
+    let d = 0;
+    for (const id of ids) {
+      const ok = isDone(id);
+      if (ok) d++;
+      const box = document.querySelector(`input[data-id="${id}"]`);
+      box.checked = ok;
+      box.disabled = auto(id);
+      box.title = auto(id) ? '上の工程を作り終えたので不要です' : '';
+      $(`row-${id}`).classList.toggle('done', ok);
+      $(`row-${id}`).hidden = ok && state.hideDone;
+    }
+    const head = document.querySelector(`input[data-group="${g}"]`);
+    head.checked = d === ids.length;
+    head.indeterminate = d > 0 && d < ids.length;
+    $(`sum-${g}`).textContent = `${d} / ${ids.length} 済み`;
+    if (g !== 'mat') { done += d; total += ids.length; }
   }
-  $('mat-sum').textContent = `${matDone} / ${matIds.length} そろった`;
   $('progress').value = done;
   $('progress').max = total;
-  $('progress-text').textContent = `工程 ${done} / ${total} 完了`;
+  $('progress-text').textContent = `工程 ${done} / ${total} 済み`;
 }
 
 function init() {
@@ -149,9 +154,9 @@ function init() {
   $('selfReagent').addEventListener('change', (e) => { state.selfReagent = e.target.checked; save(); render(); });
   $('hideDone').addEventListener('change', (e) => { state.hideDone = e.target.checked; save(); update(); });
   $('plan').addEventListener('change', (e) => {
-    const { id } = e.target.dataset;
-    if (!id) return;
-    if (e.target.checked) state.done[id] = true; else delete state.done[id];
+    const { id, group } = e.target.dataset;
+    const ids = group ? groups[group] : id ? [id] : [];
+    for (const x of ids) if (e.target.checked) state.done[x] = true; else delete state.done[x];
     save(); update();
   });
   $('reset').addEventListener('click', () => {

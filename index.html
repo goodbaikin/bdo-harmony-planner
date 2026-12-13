@@ -9,21 +9,42 @@
 <body>
 <header>
   <h1>調和の霊薬 製作プランナー</h1>
-  <div class="inputs">
+  <p class="lead">錬金熟練度と作成個数から、必要な素材と作る順番を計算します。</p>
+
+  <div class="panel settings">
     <label>錬金熟練度 <input id="mastery" type="number" min="0" max="3000" step="50" inputmode="numeric"></label>
-    <label>作成個数 <input id="count" type="number" min="0" step="10" inputmode="numeric"></label>
-    <label class="check"><input id="selfReagent" type="checkbox"> 試薬も自分で作る</label>
-    <label class="check"><input id="hideDone" type="checkbox"> 完了した行を隠す</label>
-    <button id="reset" type="button">チェックをリセット</button>
+    <label>作成個数 <input id="count" type="number" min="0" step="10" inputmode="numeric"> 個</label>
+    <label class="check"><input id="selfReagent" type="checkbox"> 試薬も作る</label>
+    <label class="check"><input id="hideDone" type="checkbox"> 済んだ行を隠す</label>
+    <button id="reset" type="button">チェックをすべて外す</button>
   </div>
-  <p id="time" class="time"></p>
-  <p id="summary"></p>
-  <div class="progress"><progress id="progress"></progress> <span id="progress-text"></span></div>
-  <p class="note">素材がそろったら「そろった」、工程を作り終えたら「作った」にチェックを入れてください。作った工程の材料は不要になり、完了扱いになります。共通の血・油・試薬は1行にまとめています。チェックはこのブラウザに保存されます。製作時間は錬金1回1秒、霊薬の簡易錬金1回6秒で計算しています。</p>
+
+  <div class="cards">
+    <div class="panel card">
+      <div class="label">製作時間（残り / 合計）</div>
+      <div class="time-row"><span>錬金</span><b id="time-a"></b></div>
+      <div class="time-row"><span>簡易錬金</span><b id="time-f"></b></div>
+    </div>
+    <div class="panel card">
+      <div class="label">進み具合</div>
+      <div class="big" id="progress-text"></div>
+      <progress id="progress"></progress>
+    </div>
+    <div class="panel card">
+      <div class="label">1回あたりの平均生産数</div>
+      <div id="yield"></div>
+    </div>
+  </div>
+
+  <ul class="howto">
+    <li>素材がそろったら、または工程を作り終えたらチェックを入れます。表の見出しのチェックで表全体をまとめて切り替えられます。</li>
+    <li>作り終えた工程の材料は不要になるので、自動で済みになります。</li>
+    <li>複数の工程で使う血・油・試薬は1行にまとめています。チェックはこのブラウザに保存されます。</li>
+  </ul>
 </header>
 <main id="plan"></main>
 <footer>
-  <p>必要数は平均生産数から出した目安です。錬金の追加アイテム（運で出るおまけ）は数に入れていません。代替素材は各グループの先頭の素材（恐竜の血など）で計算しています。</p>
+  <p>必要数と作成回数は平均生産数から出した目安です。錬金で運よく出る追加アイテムは計算に入れていません。代替できる素材は、各グループの最初の素材（恐竜の血など）で計算しています。製作時間は錬金1回1秒、簡易錬金1回6秒として計算しています。</p>
   <p>レシピと熟練度ごとの生産率は <a href="https://bdolytics.com/jp/crafting/1399:47bc9178d52c">bdolytics</a> のデータを使っています。</p>
 </footer>
 <script src="data.js"></script>
