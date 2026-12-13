@@ -100,8 +100,9 @@ function update() {
   $('summary').textContent =
     `調和の霊薬 ${fmt(steps[TOP].need / 10)}回（${fmt(steps[TOP].need)}個）。` +
     `エリクサー・血・油・試薬は1回あたり平均 ${fmt2(y.normal)}個、エリクサーの上位品は平均 ${fmt2(y.rare)}個（下位霊薬の材料として3個分）。`;
-  const sum = (s) => Object.values(s).reduce((a, x) => a + x.sec, 0);
-  $('time').textContent = `製作時間の目安：合計 ${fmtTime(sum(steps))}（残り ${fmtTime(sum(left.steps))}）`;
+  const sum = (s, t) => Object.entries(s).reduce((a, [id, x]) => a + (R[id].t === t ? x.sec : 0), 0);
+  const line = (label, t) => `${label} ${fmtTime(sum(steps, t))}（残り ${fmtTime(sum(left.steps, t))}）`;
+  $('time').textContent = `製作時間の目安：${line('錬金', 'a')}／${line('簡易錬金', 'f')}`;
 
   // 作成済みの工程より下で使わなくなった素材・工程は完了扱い
   const isDone = (id) => !!state.done[id] || (left.steps[id] ?? left.mats[id]).need <= 1e-9;
