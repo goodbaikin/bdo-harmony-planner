@@ -13,7 +13,8 @@ const [recipes, meta, groups, mastery] = await Promise.all([
 ]);
 
 const TOP = 1399; // 調和の霊薬
-const LEAF = new Set([6656]); // 精製水は購入扱い
+const KINDS = [1401, 1403, 1405, 1407]; // [PT] 調和の霊薬 - 人間 / 亜人 / カーマスリビア / エダニア
+const LEAF = new Set([6656, 4901]); // 精製水とブラックストーン粉末は購入扱い
 const byProduct = new Map(recipes.map((r) => [r.productItemId, r]));
 const groupMap = new Map(groups.map((g) => [g.groupId, g.items]));
 const items = {};
@@ -22,6 +23,7 @@ const cat = {};
 
 function category(id) {
   const n = items[id];
+  if (KINDS.includes(id)) return 7;
   if (id === TOP) return 6;
   if (n.endsWith('霊薬')) return 5;
   if (n.includes('エリクサー')) return 4;
@@ -46,7 +48,7 @@ function walk(id) {
   cat[id] = category(id);
   for (const [it] of o.ing) walk(it);
 }
-walk(TOP);
+for (const id of [TOP, ...KINDS]) walk(id);
 
 // エリクサーのレア生産品（上位品）が下位霊薬の材料として何個分になるか
 for (const r of Object.values(out)) {
@@ -60,6 +62,7 @@ for (const r of Object.values(out)) {
 }
 
 const data = {
+  kinds: [TOP, ...KINDS],
   items,
   recipes: out,
   cat,

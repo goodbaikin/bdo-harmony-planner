@@ -20,7 +20,7 @@ h2 .step { color: var(--accent); }
 progress { width: 100%; height: 10px; accent-color: var(--ok); }
 .howto { color: var(--muted); font-size: .85rem; padding-left: 1.2em; margin: 8px 0 0; }
 
-input[type=number] { background: #0f1115; color: var(--fg); border: 1px solid var(--line); border-radius: 4px; padding: 4px 6px; font-size: 15px; }
+select, input[type=number] { background: #0f1115; color: var(--fg); border: 1px solid var(--line); border-radius: 4px; padding: 4px 6px; font-size: 15px; }
 input[type=checkbox] { width: 18px; height: 18px; cursor: pointer; accent-color: #4caf6a; vertical-align: middle; }
 button { background: #2a2f38; color: var(--fg); border: 1px solid var(--line); border-radius: 4px; padding: 5px 12px; cursor: pointer; }
 button:hover { background: #343a45; }

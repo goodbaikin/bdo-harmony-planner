@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>調和の霊薬 製作プランナー（黒い砂漠）</title>
-<link rel="stylesheet" href="style.css?v=5">
+<link rel="stylesheet" href="style.css?v=6">
 </head>
 <body>
 <header>
@@ -12,6 +12,7 @@
   <p class="lead">錬金熟練度と作成個数から、必要な素材と作る順番を計算します。</p>
 
   <div class="panel settings">
+    <label>作る霊薬 <select id="kind"></select></label>
     <label>錬金熟練度 <input id="mastery" type="number" min="0" max="3000" step="50" inputmode="numeric"></label>
     <label>作成個数 <input id="count" type="number" min="0" step="10" inputmode="numeric"> 個</label>
     <label class="check"><input id="selfReagent" type="checkbox"> 試薬も作る</label>
@@ -47,7 +48,7 @@
   <p>必要数と作成回数は平均生産数から出した目安です。錬金で運よく出る追加アイテムは計算に入れていません。代替できる素材は、各グループの最初の素材（恐竜の血など）で計算しています。製作時間は錬金1回1秒、簡易錬金1回6秒として計算しています。</p>
   <p>レシピと熟練度ごとの生産率は <a href="https://bdolytics.com/jp/crafting/1399:47bc9178d52c">bdolytics</a> のデータを使っています。</p>
 </footer>
-<script src="data.js?v=5"></script>
-<script src="app.js?v=5"></script>
+<script src="data.js?v=6"></script>
+<script src="app.js?v=6"></script>
 </body>
 </html>
