@@ -1,4 +1,4 @@
-﻿'use strict';
+'use strict';
 const KEY = 'bdo-harmony-planner-v2';
 const R = DATA.recipes;
 const NAME = (id) => DATA.items[id] ?? String(id);
@@ -20,7 +20,7 @@ const state = Object.assign(
   { kind: DATA.kinds[0], mastery: 2000, count: 100, selfReagent: true, hideDone: false, done: {} },
   JSON.parse(localStorage.getItem(KEY) || '{}'),
 );
-const top = () => (DATA.kinds.includes(Number(state.kind)) ? Number(state.kind) : DATA.kinds[0]);
+const topId = () => (DATA.kinds.includes(Number(state.kind)) ? Number(state.kind) : DATA.kinds[0]);
 const save = () => localStorage.setItem(KEY, JSON.stringify(state));
 const $ = (id) => document.getElementById(id);
 const num = (v) => Math.max(0, Number(v) || 0);
@@ -50,13 +50,13 @@ function walkSteps() {
     if (!crafted(id) || order.includes(id)) return;
     order.push(id);
     for (const [it] of R[id].ing) walk(String(it));
-  })(String(top()));
+  })(String(topId()));
   return order;
 }
 
 // 上の工程から順に必要数を流す。作成済みの工程から下へは流さない
 function compute(skipDone) {
-  const demand = { [top()]: Math.ceil(num(state.count) / 10) * 10 };
+  const demand = { [topId()]: Math.ceil(num(state.count) / 10) * 10 };
   const steps = {};
   const ids = walkSteps().sort((a, b) => DATA.cat[b] - DATA.cat[a]);
   for (const id of ids) {
@@ -101,7 +101,7 @@ function render() {
     html += `<section><h2><span class="step">${n++}.</span>${label}<span class="sub" id="sum-${cat}"></span></h2>
       <div class="scroll"><table><thead><tr>${head(cat)}<th>名前</th><th class="n">必要数</th><th class="n">作成回数</th><th class="n">時間</th><th>1回の材料</th></tr></thead><tbody>`;
     for (const id of groups[cat]) {
-      const uses = id != top() ? `<div class="uses">使う工程：${usedIn(id, steps).join('、')}</div>` : '';
+      const uses = id != topId() ? `<div class="uses">使う工程：${usedIn(id, steps).join('、')}</div>` : '';
       html += `<tr id="row-${id}"><td class="c">${box(id)}</td><td><b>${NAME(id)}</b><span class="ready" id="ready-${id}">材料がそろいました</span>${uses}</td>
         <td class="n" id="need-${id}"></td><td class="n" id="crafts-${id}"></td><td class="n" id="time-${id}"></td>
         <td class="ing">${R[id].ing.map(([it, q]) => `${NAME(it)}×${q}`).join('、')}</td></tr>`;
@@ -164,7 +164,7 @@ function init() {
   $('selfReagent').checked = state.selfReagent;
   $('hideDone').checked = state.hideDone;
   $('kind').innerHTML = DATA.kinds.map((k) => `<option value="${k}">${NAME(k)}</option>`).join('');
-  $('kind').value = top();
+  $('kind').value = topId();
   $('kind').addEventListener('change', (e) => { state.kind = Number(e.target.value); save(); render(); });
   $('mastery').addEventListener('input', (e) => { state.mastery = num(e.target.value); save(); update(); });
   $('count').addEventListener('input', (e) => { state.count = num(e.target.value); save(); update(); });
