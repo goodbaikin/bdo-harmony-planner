@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>調和の霊薬 製作プランナー（黒い砂漠）</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>調和の霊薬 製作プランナー</h1>
+  <div class="inputs">
+    <label>錬金熟練度 <input id="mastery" type="number" min="0" max="3000" step="50" inputmode="numeric"></label>
+    <label>作成個数 <input id="count" type="number" min="0" step="10" inputmode="numeric"></label>
+    <label class="check"><input id="selfReagent" type="checkbox"> 試薬も自分で作る</label>
+    <label class="check"><input id="hideDone" type="checkbox"> 完了した行を隠す</label>
+    <button id="reset" type="button">所持数をリセット</button>
+  </div>
+  <p id="summary"></p>
+  <div class="progress"><progress id="progress"></progress> <span id="progress-text"></span></div>
+  <p class="note">各工程の「所持」に今持っている数を入れると、上の工程から順に残りの数を計算し直します。共通の血・油・試薬は1行にまとめています。入力内容はこのブラウザに保存されます。</p>
+</header>
+<main id="plan"></main>
+<footer>
+  <p>必要数は平均生産数から出した目安です。錬金の追加アイテム（運で出るおまけ）は数に入れていません。代替素材は各グループの先頭の素材（恐竜の血など）で計算しています。</p>
+  <p>レシピと熟練度ごとの生産率は <a href="https://bdolytics.com/jp/crafting/1399:47bc9178d52c">bdolytics</a> のデータを使っています。</p>
+</footer>
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
